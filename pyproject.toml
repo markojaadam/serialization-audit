@@ -19,7 +19,12 @@ classifiers = [
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+dev = [
+    "pytest>=8",
+ "ruff>=0.8",
+ "mypy>=1.13",
+ "tzdata>=2026.6 ; sys_platform == 'win32'",
+]
 
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/tests", "/README.md", "/CHANGELOG.md", "/LICENSE"]
