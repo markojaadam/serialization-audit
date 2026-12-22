@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from collections import defaultdict
 from collections.abc import Callable, Hashable, Sequence
 from datetime import datetime, time
 from decimal import Decimal
@@ -157,8 +158,14 @@ def _times(before: datetime | time, after: datetime | time) -> Kind | None:
             return "timezone_changed"
     if type(before) is not type(after):
         return "type_changed"
-    if old is None and before != after:
-        return "value_changed"
+    if old is None:
+        # A tzinfo without a fixed offset (ZoneInfo on a ``time``) is ignored by ``==``.
+        if before.tzinfo is not None and after.tzinfo is None:
+            return "timezone_lost"
+        if before.tzinfo is None and after.tzinfo is not None:
+            return "timezone_changed"
+        if before != after:
+            return "value_changed"
     return None
 
 
@@ -169,6 +176,15 @@ def _equal(before: Any, after: Any) -> bool:
         return bool(before == after)
     except Exception:
         return False
+
+
+def _factory_changed(before: Any, after: Any) -> bool:
+    """Whether a ``defaultdict`` came back with a detectably different ``default_factory``."""
+    if not (isinstance(before, defaultdict) and isinstance(after, defaultdict)):
+        return False
+    old, new = before.default_factory, after.default_factory
+    # Only None and classes keep their identity through copies; other callables may not.
+    return old is not new and any(f is None or isinstance(f, type) for f in (old, new))
 
 
 def _shape(value: Any) -> str:
@@ -226,6 +242,8 @@ class _Comparer:
             if type(before) is not type(after):
                 kinds.append("type_changed")
             if shape == other == "mapping":
+                if _factory_changed(before, after):
+                    kinds.append("value_changed")
                 children = self._mapping(path, before, after)
             elif shape == other == "sequence":
                 if len(before) != len(after):

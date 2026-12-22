@@ -3,11 +3,12 @@ import os
 import subprocess
 import sys
 import threading
-from collections import OrderedDict
+from collections import OrderedDict, defaultdict
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from fractions import Fraction
+from functools import partial
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -88,6 +89,32 @@ def test_ambiguous_local_time_uses_offset() -> None:
     assert kinds(pair(first, first.replace(fold=1))) == ["value_changed"]
     fixed = first.astimezone(timezone(first.utcoffset() or timedelta()))
     assert kinds(pair(first, fixed)) == []
+
+
+def test_dropped_zone_without_fixed_offset() -> None:
+    zoned = time(1, tzinfo=ZoneInfo("Europe/Budapest"))
+    naive = time(1)
+    assert kinds(pair(zoned, naive)) == ["timezone_lost"]
+    assert kinds(pair(naive, zoned)) == ["timezone_changed"]
+    assert kinds(pair(zoned, zoned)) == []
+    assert kinds(pair({zoned}, {naive})) == ["value_changed"]
+    assert kinds(pair({zoned: 0}, {naive: 0})) == ["missing_key", "added_key"]
+
+
+def test_defaultdict_factory() -> None:
+    before = defaultdict(list, a=1)
+    for factory in (None, int):
+        assert kinds(pair(before, defaultdict(factory, a=1))) == ["value_changed"]
+    for factory in (list, lambda: 0, partial(int, "1")):
+        same = defaultdict(factory, a=1)
+        report = audit(same, dumps=lambda x: x, loads=lambda x: x)
+        assert report.status == "ok"
+    assert pair(defaultdict(partial(int, "1")), defaultdict(partial(int, "1"))).status == "ok"
+
+
+def test_include_values_large_value_with_set_is_deterministic() -> None:
+    data = [{"b", "c", "a"}, *range(20_000)]
+    assert pair(data, 0, include_values=True).findings[0].before.startswith("[{'a', 'b', 'c'}, 0")  # type: ignore[union-attr]
 
 
 def test_dataclass_to_dict_compares_fields() -> None:

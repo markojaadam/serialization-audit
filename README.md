@@ -85,12 +85,12 @@ and `$[<repr of key>]` for non-string keys. Keys are part of paths **even when
 | kind | meaning |
 | --- | --- |
 | `type_changed` | different type; numbers of different types that are exactly equal |
-| `value_changed` | different value of the same type, or different set members |
+| `value_changed` | different value of the same type, different set members, or another `default_factory` |
 | `precision_lost` | numbers of different types that are not exactly equal, or unequal floats |
 | `key_type_changed` | a key came back as another type with the same `str()` |
 | `missing_key` / `added_key` | a key or dataclass field disappeared / appeared |
 | `length_changed` | a list or tuple changed length (the common prefix is still compared) |
-| `timezone_lost` | aware `datetime` / `time` came back naive |
+| `timezone_lost` | aware `datetime` / `time` came back naive, or `tzinfo` was dropped |
 | `timezone_changed` | same instant with another UTC offset, or naive came back aware |
 | `cycle` | the input contains a reference cycle |
 | `dumps_error` / `loads_error` | your function raised |
@@ -98,7 +98,14 @@ and `$[<repr of key>]` for non-string keys. Keys are part of paths **even when
 Comparison rules:
 
 - `True`, `1` and `1.0` are three different values. `NaN` equals `NaN`; `-0.0` differs from `0.0`.
-- Containers that change type (`tuple` to `list`, dataclass to `dict`) are still compared inside.
+- A container that changes type within its family (`tuple` or namedtuple to `list`, dataclass to
+  `dict`, `set` to `list`) is still compared inside. Across families (for example namedtuple to
+  `dict`, or `list` to `dict`) only `type_changed` is reported and the contents are not compared,
+  so an equivalence that accepts such a change also accepts whatever happened to the contents.
+- A `time` whose `tzinfo` has no fixed offset (such as `ZoneInfo`) still counts as having a time
+  zone: dropping it is `timezone_lost`.
+- A `defaultdict` that keeps its type must keep its `default_factory` when the old or new one is
+  `None` or a class (`list`, `int`, ...); other factories are not compared.
 - Sets (also against a list or tuple) are compared as type-tagged multisets; any difference is one
   `value_changed` at the set. Equivalences are not applied to individual members, so for example
   `tuple_as_list` does not accept tuples that are set members.
@@ -114,6 +121,8 @@ Comparison rules:
   offset) is not reported.
 - `Decimal("1.0")` and `Decimal("1.00")` are considered equal.
 - Order of dictionary keys and set members is not compared.
+- State that `==` or the container contents do not cover is not compared: attributes added to
+  subclasses of built-in types, `deque.maxlen`, or `fold` on a naive `datetime` / `time`.
 - If the input cannot be deep-copied, a `dumps` that mutates its argument mutates your input.
 - Reports are deterministic if `dumps` and `loads` are. With `include_values=True`, a custom
   `repr` that itself depends on set iteration order is not normalized.

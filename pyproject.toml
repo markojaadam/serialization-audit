@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "serialization-audit"
-version = "0.1.0"
+version = "0.1.1"
 description = "Detect information loss in caller-provided serialization round trips."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -46,7 +46,7 @@ def _children(value: Any) -> Iterable[Any]:
 def _contains_set(value: Any) -> bool:
     seen: set[int] = set()
     stack = [value]
-    while stack and len(seen) < _RENDER_BUDGET:
+    while stack:
         item = stack.pop()
         if isinstance(item, _SETS):
             return True
@@ -168,7 +168,7 @@ class Tokenizer:
         if isinstance(value, Decimal):
             return _decimal_token(value)
         if isinstance(value, (datetime, time)):
-            return aware_parts(value) or value.replace(tzinfo=None)
+            return aware_parts(value) or (value.replace(tzinfo=None), value.tzinfo is None)
         if isinstance(value, dict):
             pairs = [(self.token(k, depth), self.token(v, depth)) for k, v in value.items()]
             return frozenset(Counter(pairs).items())
