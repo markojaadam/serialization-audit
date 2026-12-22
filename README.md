@@ -2,8 +2,6 @@
 
 Detect information loss in caller-provided serialization round trips.
 
-Status: pre-release.
-
 `loads(dumps(x))` can silently change types, dictionary keys, numeric precision or time zones.
 `serialization-audit` runs your round trip once and reports each loss with its kind and path.
 
