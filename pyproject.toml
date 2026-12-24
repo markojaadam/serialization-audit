@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "serialization-audit"
-version = "0.1.1"
+version = "0.1.2"
 description = "Detect information loss in caller-provided serialization round trips."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,6 +17,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/markojaadam/serialization-audit"
+Issues = "https://github.com/markojaadam/serialization-audit/issues"
+Changelog = "https://github.com/markojaadam/serialization-audit/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
